@@ -1,4 +1,5 @@
 SRC_DIR = src
+SED ?= sed
 
 # the `-Wno`s quiet C90 warnings
 PG_CFLAGS = -std=c11 -Wextra -Wall -Werror \
@@ -20,7 +21,7 @@ endif
 UNAME_S := $(shell uname -s)
 
 ifeq ($(UNAME_S),Darwin)
-    SHARED_EXT  := dylib
+    SHARED_EXT  := $(shell test $(PG_MAJOR) -ge 16 && echo dylib || echo so)
 else
     SHARED_EXT  := so
 endif
@@ -70,6 +71,13 @@ sql/$(EXTENSION)--$(EXTVERSION).sql: sql/$(EXTENSION).sql
 
 $(EXTENSION).control:
 	sed "s/@EXTVERSION@/$(EXTVERSION)/g" $(EXTENSION).control.in > $@
+
+# Do not run prove tests on postgres < 15
+PG_VERSION = $(strip $(shell $(PG_CONFIG) --version | $(SED) -E 's/PostgreSQL ([[:digit:]][[:digit:]])\..*/\1/'))
+PG_GE15 = $(shell test $(PG_VERSION) -ge 15; echo $$?)
+ifneq ($(PG_GE15), 1)
+TAP_TESTS = 1
+endif
 
 PGXS := $(shell $(PG_CONFIG) --pgxs)
 include $(PGXS)

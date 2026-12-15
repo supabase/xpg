@@ -81,6 +81,8 @@ let
       pname = "postgresql";
 
       stdenv' = if jitSupport then llvmPackages.stdenv else stdenv;
+
+      perlWithTap = perl.withPackages (ps: [ ps.IPCRun ]);
     in
     stdenv'.mkDerivation (finalAttrs: {
       inherit version;
@@ -120,6 +122,7 @@ let
       nativeBuildInputs = [
         makeWrapper
         pkg-config
+        perlWithTap
       ]
       ++ lib.optionals jitSupport [
         llvmPackages.llvm.dev
@@ -129,7 +132,6 @@ let
       ++ lib.optionals (atLeast "17") [
         bison
         flex
-        perl
         docbook_xml_dtd_45
         docbook-xsl-nons
         libxslt
@@ -166,6 +168,7 @@ let
         "--libdir=$(lib)/lib"
         "--with-system-tzdata=${tzdata}/share/zoneinfo"
         "--enable-debug"
+        "--enable-tap-tests"
         (lib.optionalString systemdSupport' "--with-systemd")
         (if stdenv'.isDarwin then "--with-uuid=e2fs" else "--with-ossp-uuid")
       ]
