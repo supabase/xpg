@@ -1,6 +1,6 @@
 {
   pkgs,
-  postgres
+  postgres,
 }:
 pkgs.mkShell {
   buildInputs = [
