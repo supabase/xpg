@@ -35,6 +35,96 @@
         pkgs.nixfmt-tree
 
       );
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = import nixpkgs { inherit system; };
+          xpgPkgs = import ./nix/packages.nix { inherit pkgs; };
+          ourPg = pkgs.callPackage ./nix/postgresql {
+            inherit (pkgs)
+              lib
+              stdenv
+              fetchurl
+              makeWrapper
+              callPackage
+              ;
+          };
+        in
+        xpgPkgs
+        // {
+          default = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_17;
+          };
+
+          xpg12 = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_12;
+          };
+          xpg13 = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_13;
+          };
+          xpg14 = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_14;
+          };
+          xpg15 = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_15;
+          };
+          xpg16 = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_16;
+          };
+          xpg17 = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_17;
+          };
+          xpg18 = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_18;
+          };
+          xpg19 = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_19;
+          };
+
+          xpg12_cassert = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_12_cassert;
+          };
+          xpg13_cassert = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_13_cassert;
+          };
+          xpg14_cassert = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_14_cassert;
+          };
+          xpg15_cassert = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_15_cassert;
+          };
+          xpg16_cassert = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_16_cassert;
+          };
+          xpg17_cassert = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_17_cassert;
+          };
+          xpg18_cassert = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_18_cassert;
+          };
+          xpg19_cassert = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_19_cassert;
+          };
+        }
+      );
+
       packages = forAllSystems (
         system:
         let

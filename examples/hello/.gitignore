@@ -1,4 +1,8 @@
 hello.control
+tmp_check/
+temp_install/
+log/
+*.dylib
 regression.*
 results/
 *.so
