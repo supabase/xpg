@@ -1,3 +1,5 @@
+
+PYTEST_TESTS = 1
 SRC_DIR = src
 
 # the `-Wno`s quiet C90 warnings

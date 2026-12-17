@@ -1,7 +1,9 @@
 import ./generic.nix {
-  version = "16.15";
-  hash = "sha256-wVdTQfp71A9SdOpGWzQ5D03GTN0HcK8ycAXKrrn2t+0=";
-  extraPatches = [ ./patches/16-add-extension_control_path-for.patch ];
+  version = "16.16";
+  hash = "sha256-nVzYYzBDt1dA1dWXSca3Nl5q61PEcJixpegLsY+HiBo=";
+  extraPatches = [
+    ./patches/16-add-extension_control_path-for.patch
+  ];
   # these tests are too flaky and are not important for extension that use hooks
   extraPostPatch = ''
     sed -i \
