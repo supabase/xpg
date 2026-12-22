@@ -46,6 +46,7 @@ let
       hash,
       muslPatches ? { },
       extraPatches ? [ ],
+      extraPatchesUrl ? [ ],
       extraPostPatch ? "",
 
       # for tests
@@ -199,6 +200,7 @@ let
 
       ]
       ++ extraPatches
+      ++ map fetchurl (lib.attrValues extraPatchesUrl)
       ++ lib.optionals stdenv'.hostPlatform.isMusl (
         # Using fetchurl instead of fetchpatch on purpose: https://github.com/NixOS/nixpkgs/issues/240141
         map fetchurl (lib.attrValues muslPatches)
