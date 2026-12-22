@@ -46,7 +46,7 @@ let
       hash,
       muslPatches ? { },
       extraPatches ? [ ],
-      extraPatchesUrl ? [ ],
+      extraPatchesUrl ? { },
       extraPostPatch ? "",
 
       # for tests
