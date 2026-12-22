@@ -1,2 +1,0 @@
-option('sharedir', type: 'string', value: '')
-option('pkglibdir', type: 'string', value: '')
