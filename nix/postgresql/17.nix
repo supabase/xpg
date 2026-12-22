@@ -1,6 +1,6 @@
 import ./generic.nix {
-  version = "17.11";
-  hash = "sha256-3Sfys8Wec+0UqjMkkBJCv2mgMqY0eAXydOYmAyLUKXk=";
+  version = "17.12";
+  hash = "sha256-nPE2pwPY7i+DRlxDvk6ejnkwyCsL+6E75+JTe+dprFU=";
   extraPatches = [ ./patches/17-add-extension_control_path-for.patch ];
   # this test is flaky and is not important for extensions that use hooks
   extraPostPatch = ''
