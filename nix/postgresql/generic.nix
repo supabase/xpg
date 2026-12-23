@@ -13,6 +13,7 @@ let
       openssl,
       icu,
       lz4,
+      python314Packages,
       zstd,
       systemd,
       libossp_uuid,
@@ -45,6 +46,7 @@ let
       hash,
       muslPatches ? { },
       extraPatches ? [ ],
+      extraPatchesUrl ? { },
       extraPostPatch ? "",
 
       # for tests
@@ -60,7 +62,7 @@ let
 
       # PL/Python
       pythonSupport ? false,
-      python3,
+      python314,
 
       # detection of crypt fails when using llvm stdenv, so we add it manually
       # for <13 (where it got removed: https://github.com/postgres/postgres/commit/c45643d618e35ec2fe91438df15abd4f3c0d85ca)
@@ -70,6 +72,7 @@ let
       atLeast = lib.versionAtLeast version;
       olderThan = lib.versionOlder version;
       lz4Enabled = atLeast "14";
+      pytestEnabled = atLeast "15";
       zstdEnabled = atLeast "15";
 
       systemdSupport' =
@@ -110,9 +113,10 @@ let
       ++ lib.optionals (olderThan "13") [ libxcrypt ]
       ++ lib.optionals jitSupport [ llvmPackages.llvm ]
       ++ lib.optionals lz4Enabled [ lz4 ]
+      ++ lib.optionals pytestEnabled [ python314Packages.pytest ]
       ++ lib.optionals zstdEnabled [ zstd ]
       ++ lib.optionals systemdSupport' [ systemd ]
-      ++ lib.optionals pythonSupport [ python3 ]
+      ++ lib.optionals pythonSupport [ python314 ]
       ++ lib.optionals gssSupport [ libkrb5 ]
       ++ lib.optionals stdenv'.isLinux [ linux-pam ]
       ++ lib.optionals (!stdenv'.isDarwin) [ libossp_uuid ];
@@ -126,10 +130,10 @@ let
         nukeReferences
         patchelf
       ]
-      ++ lib.optionals (atLeast "17") [
+      ++ lib.optionals (atLeast "15") [
         bison
-        flex
         perl
+        flex
         docbook_xml_dtd_45
         docbook-xsl-nons
         libxslt
@@ -170,6 +174,7 @@ let
         (if stdenv'.isDarwin then "--with-uuid=e2fs" else "--with-ossp-uuid")
       ]
       ++ lib.optionals lz4Enabled [ "--with-lz4" ]
+      ++ lib.optionals pytestEnabled [ "--enable-pytest" ]
       ++ lib.optionals zstdEnabled [ "--with-zstd" ]
       ++ lib.optionals gssSupport [ "--with-gssapi" ]
       ++ lib.optionals pythonSupport [ "--with-python" ]
@@ -195,6 +200,7 @@ let
 
       ]
       ++ extraPatches
+      ++ map fetchurl (lib.attrValues extraPatchesUrl)
       ++ lib.optionals stdenv'.hostPlatform.isMusl (
         # Using fetchurl instead of fetchpatch on purpose: https://github.com/NixOS/nixpkgs/issues/240141
         map fetchurl (lib.attrValues muslPatches)
