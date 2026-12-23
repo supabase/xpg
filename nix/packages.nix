@@ -47,10 +47,13 @@ in
   xpg17 = xpg.forVersions { versions = [ "17" ]; };
   xpg18 = xpg.forVersions { versions = [ "18" ]; };
   xpg19 = xpg.forVersions { versions = [ "19" ]; };
+  xpg20 = xpg.forVersions { versions = [ "20" ]; };
 
   xpg-core = pkgs.callPackage ./xpg-core.nix {
     inherit ourPg checked-shell-script;
   };
+  postgresql_20 = ourPg.postgresql_20;
+  postgresql_20_cassert = ourPg.postgresql_20_cassert;
   postgresql_19 = ourPg.postgresql_19;
   postgresql_19_cassert = ourPg.postgresql_19_cassert;
   postgresql_18 = ourPg.postgresql_18;

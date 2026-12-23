@@ -18,6 +18,7 @@ let
     postgresql_17 = ./17.nix;
     postgresql_18 = ./18.nix;
     postgresql_19 = ./19.nix;
+    postgresql_20 = ./20.nix;
   };
 
   mkAttributes =

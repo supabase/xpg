@@ -89,6 +89,10 @@
             pkgs = pkgs;
             postgres = ourPg.postgresql_19;
           };
+          xpg20 = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_20;
+          };
 
           xpg12_cassert = import ./nix/xpg-shell.nix {
             pkgs = pkgs;
@@ -122,6 +126,10 @@
             pkgs = pkgs;
             postgres = ourPg.postgresql_19_cassert;
           };
+          xpg20_cassert = import ./nix/xpg-shell.nix {
+            pkgs = pkgs;
+            postgres = ourPg.postgresql_20_cassert;
+          };
         }
       );
 
@@ -143,6 +151,7 @@
           xpg17 = xpgPkgs.xpg17;
           xpg18 = xpgPkgs.xpg18;
           xpg19 = xpgPkgs.xpg19;
+          xpg20 = xpgPkgs.xpg20;
         }
       );
 
@@ -167,6 +176,7 @@
           xpg17 = mkApp "xpg17" xpgPkgs.xpg17;
           xpg18 = mkApp "xpg18" xpgPkgs.xpg18;
           xpg19 = mkApp "xpg19" xpgPkgs.xpg19;
+          xpg20 = mkApp "xpg20" xpgPkgs.xpg20;
 
           xpg-core = mkApp "xpg-core" xpgPkgs.xpg-core;
         }

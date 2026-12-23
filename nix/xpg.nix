@@ -20,6 +20,7 @@
   # (see `forVersions` in nix/packages.nix) shrinks the closure to just the
   # versions needed.
   versions ? [
+    "20"
     "19"
     "18"
     "17"
