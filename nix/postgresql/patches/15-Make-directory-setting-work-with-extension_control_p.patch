@@ -1,28 +1,8 @@
 From a7b66951666b68897e15de0f82bd2ec3e1dc1d24 Mon Sep 17 00:00:00 2001
-From: Peter Eisentraut <peter@eisentraut.org>
-Date: Tue, 22 Dec 2026 22:20:41 -0600
+From: andrew-jackson <andrewjackson947@gmail.com>
+Date: Wed Dec 23 17:51:01 -0500
 Subject: [PATCH] Make "directory" setting work with extension_control_path
 
-Backport of upstream commit 81eaaa2c41dd29b06edf8b234753debbd1a581d5,
-adapted to apply on top of the extension_control_path backport
-(*-add-extension_control_path-for.patch).  Documentation changes are
-omitted.
-
-Each element of extension_control_path other than "$system" is now a
-base directory, to which the "extension" suffix is appended when
-searching for control files, e.g.
-
--extension_control_path = '/usr/local/share/postgresql/extension:$system'
-+extension_control_path = '/usr/local/share/postgresql:$system'
-
-A relative "directory" setting in a control file is now resolved
-against the base directory where the control file was found, rather
-than always against the installation's share directory.
-
-Author: Matheus Alcantara <mths.dev@pm.me>
-Reviewed-by: Christoph Berg <myon@debian.org>
-Reviewed-by: David E. Wheeler <david@justatheory.com>
-Discussion: https://www.postgresql.org/message-id/flat/aAi1VACxhjMhjFnb%40msg.df7cb.de
 ---
  src/backend/commands/extension.c | 92 ++++++++++++++++++++++++++------
  1 file changed, 77 insertions(+), 15 deletions(-)
