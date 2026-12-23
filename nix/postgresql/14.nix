@@ -1,6 +1,6 @@
 import ./generic.nix {
-  version = "14.24";
-  hash = "sha256-p/p+09VYFyNV9RQGCXp71Pa0c76A8xHvfNqWvzg9iJc=";
+  version = "14.25";
+  hash = "sha256-Ca+YDrOl0KitejS5UDGxmIu81DDIdwCmLWI0wO2Xrkw=";
   extraPatches = [ ./patches/14-add-extension_control_path-for.patch ];
   muslPatches = {
     disable-test-collate-icu-utf8 = {
