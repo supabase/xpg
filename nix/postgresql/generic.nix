@@ -82,26 +82,25 @@ let
 
       pname = "postgresql";
 
-      src = 
-      	if git_rev == null then
-	  fetchurl {
-		url = "mirror://postgresql/source/v${version}/${pname}-${version}.tar.bz2";
-		inherit hash;
-	      }
-	else
-	      fetchFromGitHub {
-		owner = "postgres";
-		repo = "postgres";
-		rev = git_rev;
-		hash = hash;
-	      };
+      src =
+        if git_rev == null then
+          fetchurl {
+            url = "mirror://postgresql/source/v${version}/${pname}-${version}.tar.bz2";
+            inherit hash;
+          }
+        else
+          fetchFromGitHub {
+            owner = "postgres";
+            repo = "postgres";
+            rev = git_rev;
+            hash = hash;
+          };
 
       stdenv' = if jitSupport then llvmPackages.stdenv else stdenv;
     in
     stdenv'.mkDerivation (finalAttrs: {
       inherit version;
       pname = pname + lib.optionalString jitSupport "-jit" + lib.optionalString cassertSupport "-cassert";
-
 
       src = src;
 

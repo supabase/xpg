@@ -9,4 +9,3 @@ import ./generic.nix {
     };
   };
 }
-
