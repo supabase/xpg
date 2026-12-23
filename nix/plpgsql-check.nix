@@ -20,8 +20,9 @@ stdenv.mkDerivation rec {
 
   installPhase = ''
     install -D -t $out *${postgresql.dlSuffix}
-    install -D -t $out *.sql
-    install -D -t $out *.control
+    mkdir $out/extension
+    install -D -t $out/extension *.sql
+    install -D -t $out/extension *.control
   '';
 
   meta = with lib; {

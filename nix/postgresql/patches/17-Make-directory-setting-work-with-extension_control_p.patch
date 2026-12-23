@@ -1,0 +1,183 @@
+From 2917bc1f9ba97b4b5f799ab9a2a3e560dd09cba5 Mon Sep 17 00:00:00 2001
+From: Peter Eisentraut <peter@eisentraut.org>
+Date: Tue, 22 Dec 2026 22:20:41 -0600
+Subject: [PATCH] Make "directory" setting work with extension_control_path
+
+Backport of upstream commit 81eaaa2c41dd29b06edf8b234753debbd1a581d5,
+adapted to apply on top of the extension_control_path backport
+(*-add-extension_control_path-for.patch).  Documentation changes are
+omitted.
+
+Each element of extension_control_path other than "$system" is now a
+base directory, to which the "extension" suffix is appended when
+searching for control files, e.g.
+
+-extension_control_path = '/usr/local/share/postgresql/extension:$system'
++extension_control_path = '/usr/local/share/postgresql:$system'
+
+A relative "directory" setting in a control file is now resolved
+against the base directory where the control file was found, rather
+than always against the installation's share directory.
+
+Author: Matheus Alcantara <mths.dev@pm.me>
+Reviewed-by: Christoph Berg <myon@debian.org>
+Reviewed-by: David E. Wheeler <david@justatheory.com>
+Discussion: https://www.postgresql.org/message-id/flat/aAi1VACxhjMhjFnb%40msg.df7cb.de
+---
+ src/backend/commands/extension.c | 92 ++++++++++++++++++++++++++------
+ 1 file changed, 77 insertions(+), 15 deletions(-)
+
+diff --git a/src/backend/commands/extension.c b/src/backend/commands/extension.c
+index f72a73acdf1..f28053b2a63 100644
+--- a/src/backend/commands/extension.c
++++ b/src/backend/commands/extension.c
+@@ -85,6 +85,8 @@ Oid			CurrentExtensionObject = InvalidOid;
+ typedef struct ExtensionControlFile
+ {
+ 	char	   *name;			/* name of the extension */
++	char	   *basedir;		/* base directory where control and script
++								 * files are located */
+ 	char	   *control_dir;	/* directory where control file was found */
+ 	char	   *directory;		/* directory for script files */
+ 	char	   *default_version;	/* default install target version, if any */
+@@ -531,6 +533,10 @@ get_extension_control_directory(void)
+  * Find control file for extension with name in control->name, looking in the
+  * path.  Return the full file name, or NULL if not found.  If found, the
+  * directory is recorded in control->control_dir.
++ *
++ * Each element of extension_control_path is either the macro "$system" (the
++ * installation's share/extension directory) or a base directory, to which
++ * the "extension" suffix is appended.
+  */
+ static char *
+ find_extension_control_filename(ExtensionControlFile *control)
+@@ -538,8 +544,8 @@ find_extension_control_filename(ExtensionControlFile *control)
+ 	char		sharepath[MAXPGPATH];
+ 	char	   *system_dir;
+ 	char	   *basename;
+-	char	   *ecp;
+-	char	   *result;
++	const char *ecp;
++	char	   *result = NULL;
+ 
+ 	Assert(control->name);
+ 
+@@ -549,14 +555,67 @@ find_extension_control_filename(ExtensionControlFile *control)
+ 	basename = psprintf("%s.control", control->name);
+ 
+ 	/*
+-	 * find_in_path() does nothing if the path value is empty.  This is the
+-	 * historical behavior for dynamic_library_path, but it makes no sense for
+-	 * extensions.  So in that case, substitute a default value.
++	 * An empty path makes no sense for extensions, so in that case
++	 * substitute a default value.
+ 	 */
+ 	ecp = Extension_control_path;
+ 	if (strlen(ecp) == 0)
+ 		ecp = "$system";
+-	result = find_in_path(basename, Extension_control_path, "extension_control_path", "$system", system_dir);
++
++	for (;;)
++	{
++		size_t		len;
++		char	   *piece;
++		char	   *dir;
++		char	   *full;
++		struct stat st;
++
++		piece = first_path_var_separator(ecp);
++		if (piece == ecp)
++			ereport(ERROR,
++					(errcode(ERRCODE_INVALID_NAME),
++					 errmsg("zero-length component in parameter \"%s\"", "extension_control_path")));
++
++		if (piece == NULL)
++			len = strlen(ecp);
++		else
++			len = piece - ecp;
++
++		piece = pnstrdup(ecp, len);
++
++		/*
++		 * Substitute the path macro if needed or append "extension" suffix if
++		 * it is a custom extension control path.
++		 */
++		if (strcmp(piece, "$system") == 0)
++			dir = pstrdup(system_dir);
++		else
++			dir = psprintf("%s/extension", piece);
++		pfree(piece);
++
++		canonicalize_path(dir);
++
++		/* only absolute paths */
++		if (!is_absolute_path(dir))
++			ereport(ERROR,
++					(errcode(ERRCODE_INVALID_NAME),
++					 errmsg("component in parameter \"%s\" is not an absolute path", "extension_control_path")));
++
++		full = psprintf("%s/%s", dir, basename);
++		pfree(dir);
++
++		if (stat(full, &st) == 0 && !S_ISDIR(st.st_mode))
++		{
++			result = full;
++			break;
++		}
++
++		pfree(full);
++
++		if (ecp[len] == '\0')
++			break;
++		ecp += len + 1;
++	}
+ 
+ 	if (result)
+ 	{
+@@ -573,12 +632,11 @@ find_extension_control_filename(ExtensionControlFile *control)
+ static char *
+ get_extension_script_directory(ExtensionControlFile *control)
+ {
+-	char		sharepath[MAXPGPATH];
+-	char	   *result;
+-
+ 	/*
+ 	 * The directory parameter can be omitted, absolute, or relative to the
+-	 * installation's share directory.
++	 * installation's base directory, which can be the sharedir or a custom
++	 * path that was set in extension_control_path.  It depends on where the
++	 * .control file was found.
+ 	 */
+ 	if (!control->directory)
+ 		return pstrdup(control->control_dir);
+@@ -586,11 +644,8 @@ get_extension_script_directory(ExtensionControlFile *control)
+ 	if (is_absolute_path(control->directory))
+ 		return pstrdup(control->directory);
+ 
+-	get_share_path(my_exec_path, sharepath);
+-	result = (char *) palloc(MAXPGPATH);
+-	snprintf(result, MAXPGPATH, "%s/%s", sharepath, control->directory);
+-
+-	return result;
++	Assert(control->basedir != NULL);
++	return psprintf("%s/%s", control->basedir, control->directory);
+ }
+ 
+ static char *
+@@ -669,6 +724,13 @@ parse_extension_control_file(ExtensionControlFile *control,
+ 				 errhint("The extension must first be installed on the system where PostgreSQL is running.")));
+ 	}
+ 
++	/* Assert that the control_dir ends with /extension */
++	Assert(control->control_dir != NULL);
++	Assert(strcmp(control->control_dir + strlen(control->control_dir) - strlen("/extension"), "/extension") == 0);
++
++	control->basedir = pnstrdup(control->control_dir,
++								strlen(control->control_dir) - strlen("/extension"));
++
+ 	if ((file = AllocateFile(filename, "r")) == NULL)
+ 	{
+ 		/* no complaint for missing auxiliary file */
+-- 
+2.56.1
+

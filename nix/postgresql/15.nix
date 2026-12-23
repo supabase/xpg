@@ -1,8 +1,9 @@
 import ./generic.nix {
-  version = "15.19";
-  hash = "sha256-4aZKh6RrgluIwILkUYFhpHqrU8RWlJZPi6HfKPeFn4k=";
+  version = "15.20";
+  hash = "sha256-MOZcu7dxo5tVPtLffmViLmVkeu1V28Gb0P6FP/CghEI=";
   extraPatches = [
     ./patches/15-add-extension_control_path-for.patch
+    ./patches/15-Make-directory-setting-work-with-extension_control_p.patch
   ];
   # these tests are too flaky and are not important for extension that use hooks
   extraPostPatch = ''
