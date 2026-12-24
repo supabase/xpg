@@ -17,14 +17,6 @@ ifeq ($(CC),gcc)
   endif
 endif
 
-UNAME_S := $(shell uname -s)
-
-ifeq ($(UNAME_S),Darwin)
-    SHARED_EXT  := dylib
-else
-    SHARED_EXT  := so
-endif
-
 EXTENSION = hello
 EXTVERSION = 0.1
 
@@ -49,9 +41,12 @@ PG_CONFIG = pg_config
 
 PG_CPPFLAGS := $(CPPFLAGS) -DEXTVERSION=\"$(EXTVERSION)\"
 
+PGXS := $(shell $(PG_CONFIG) --pgxs)
+include $(PGXS)
+
 all: sql/$(EXTENSION)--$(EXTVERSION).sql $(EXTENSION).control
 
-build: $(BUILD_DIR)/$(EXTENSION).$(SHARED_EXT) sql/$(EXTENSION)--$(EXTVERSION).sql $(EXTENSION).control
+build: $(BUILD_DIR)/$(EXTENSION)$(DLSUFFIX) sql/$(EXTENSION)--$(EXTVERSION).sql $(EXTENSION).control
 
 $(BUILD_DIR)/.gitignore: sql/$(EXTENSION)--$(EXTVERSION).sql $(EXTENSION).control
 	mkdir -p $(BUILD_DIR)/extension
@@ -62,7 +57,7 @@ $(BUILD_DIR)/.gitignore: sql/$(EXTENSION)--$(EXTVERSION).sql $(EXTENSION).contro
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c $(BUILD_DIR)/.gitignore
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
-$(BUILD_DIR)/$(EXTENSION).$(SHARED_EXT): $(EXTENSION).$(SHARED_EXT)
+$(BUILD_DIR)/$(EXTENSION)$(DLSUFFIX): $(EXTENSION)$(DLSUFFIX)
 	mv $? $@
 
 sql/$(EXTENSION)--$(EXTVERSION).sql: sql/$(EXTENSION).sql
@@ -71,8 +66,6 @@ sql/$(EXTENSION)--$(EXTVERSION).sql: sql/$(EXTENSION).sql
 $(EXTENSION).control:
 	sed "s/@EXTVERSION@/$(EXTVERSION)/g" $(EXTENSION).control.in > $@
 
-PGXS := $(shell $(PG_CONFIG) --pgxs)
-include $(PGXS)
 
 .PHONY: test
 test:

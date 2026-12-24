@@ -145,7 +145,7 @@ let
 
         # TODO remove the need for this conditional once we apply the official extension_control_path patch from pg 18
         # PG 18+ includes upstream support for extension_control_path without our backport patch layout.
-        if [ "$_arg_version" -ge 18 ]; then
+        if [ "$_arg_version" -ge 15 ]; then
           EXT_CONTROL_PATHS="$_ext_paths"
           EXT_DYNLIB_PATHS="$_ext_paths"
         else
