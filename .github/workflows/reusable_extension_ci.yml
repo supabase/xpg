@@ -30,10 +30,15 @@ jobs:
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       - name: Build
-        run: nix develop --command xpg --cassert -v ${{ matrix.pg-version }} build
+        run: nix develop .#xpg${{ matrix.pg-version }}_cassert --command make
 
-      - name: Run tests
-        run: nix develop --command xpg --cassert -v ${{ matrix.pg-version }} test
+      - name: Install
+        run: nix develop .#xpg${{ matrix.pg-version }}_cassert --command make install DESTDIR=temp_install prefix=/
+
+      - name: Tests
+        run: |
+          export PG_TEST_INITDB_EXTRA_OPTS="--set 'extension_control_path=$PWD/temp_install/share/postgresql:\$system' --set 'dynamic_library_path=$PWD/temp_install/lib/postgresql:\$libdir'"
+          nix develop .#xpg${{ matrix.pg-version }}_cassert --command make installcheck DESTDIR=temp_install REGRESS_OPTS='--inputdir=test --temp-instance=temp'
 
 
   test-on-macos:
